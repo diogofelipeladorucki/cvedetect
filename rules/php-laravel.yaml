@@ -1,0 +1,101 @@
+rules:
+  - id: php-eval-usage
+    languages: [php]
+    severity: ERROR
+    message: "Uso de eval() permite execução arbitrária de código (RCE)."
+    metadata:
+      category: security
+      cwe: "CWE-95"
+      fix: "Remova o uso de eval() e substitua por lógica estruturada, mapas ou parsers seguros."
+    pattern: eval(...)
+
+  - id: php-command-injection
+    languages: [php]
+    severity: ERROR
+    message: "Execução de comando do sistema operacional com entrada dinâmica (risco de Command Injection)."
+    metadata:
+      category: security
+      cwe: "CWE-78"
+      fix: "Evite funções shell. Se necessário, use Symfony Process com array de argumentos e valide entradas com escapeshellarg()."
+    pattern-either:
+      - pattern: exec($CMD, ...)
+      - pattern: shell_exec($CMD)
+      - pattern: system($CMD, ...)
+      - pattern: passthru($CMD, ...)
+      - pattern: popen($CMD, ...)
+      - pattern: proc_open($CMD, ...)
+
+  - id: php-unsafe-unserialize
+    languages: [php]
+    severity: ERROR
+    message: "unserialize() sem restrição de classes pode permitir PHP Object Injection (RCE)."
+    metadata:
+      category: security
+      cwe: "CWE-502"
+      fix: "Prefira json_decode(). Se precisar de unserialize(), passe ['allowed_classes' => false]."
+    pattern: unserialize($DATA)
+
+  - id: laravel-raw-sql-interpolation
+    languages: [php]
+    severity: ERROR
+    message: "Possível SQL Injection usando query raw com concatenação ou variável direta."
+    metadata:
+      category: security
+      cwe: "CWE-89"
+      fix: "Use bindings parametrizados (ex.: ->whereRaw('email = ?', [$email])) ou métodos do Query Builder/Eloquent."
+    pattern-either:
+      - pattern: DB::raw("...$VAR...")
+      - pattern: DB::select("...$VAR...")
+      - pattern: DB::statement("...$VAR...")
+      - pattern: $Q->whereRaw("...$VAR...")
+      - pattern: $Q->orderByRaw("...$VAR...")
+      - pattern: DB::raw($A . $B)
+
+  - id: laravel-guarded-empty
+    languages: [php]
+    severity: WARNING
+    message: "Model Laravel com $guarded = [] desabilita proteção contra Mass Assignment."
+    metadata:
+      category: security
+      cwe: "CWE-915"
+      fix: "Defina explicitamente os campos permitidos em protected $fillable = [...]."
+    pattern-regex: 'protected\s+\$guarded\s*=\s*\[\s*\]'
+
+  - id: laravel-ssl-verify-disabled
+    languages: [php]
+    severity: WARNING
+    message: "Verificação de certificado TLS/SSL desabilitada em requisição HTTP (risco de MITM)."
+    metadata:
+      category: security
+      cwe: "CWE-295"
+      fix: "Remova withoutVerifying() / ['verify' => false] em produção."
+    pattern-either:
+      - pattern: Http::withoutVerifying(...)
+      - pattern: $REQ->withoutVerifying(...)
+      - pattern: curl_setopt($CH, CURLOPT_SSL_VERIFYPEER, false)
+      - pattern: curl_setopt($CH, CURLOPT_SSL_VERIFYPEER, 0)
+
+  - id: php-weak-hash-md5-sha1
+    languages: [php]
+    severity: WARNING
+    message: "MD5/SHA1 são algoritmos criptograficamente fracos para senhas ou tokens."
+    metadata:
+      category: security
+      cwe: "CWE-328"
+      fix: "Para senhas, use password_hash() / Hash::make() (bcrypt/argon2). Para integridade/assinatura, use hash('sha256', ...)."
+    pattern-either:
+      - pattern: md5($X)
+      - pattern: sha1($X)
+
+  - id: php-danger-xss-echo
+    languages: [php]
+    severity: WARNING
+    message: "Saída direta de entrada do usuário ($_GET/$_POST/$_REQUEST) sem escape (risco de XSS)."
+    metadata:
+      category: security
+      cwe: "CWE-79"
+      fix: "Escape a saída usando htmlspecialchars($val, ENT_QUOTES, 'UTF-8') ou {{ $val }} no Blade."
+    pattern-either:
+      - pattern: echo $_GET[$K];
+      - pattern: echo $_POST[$K];
+      - pattern: echo $_REQUEST[$K];

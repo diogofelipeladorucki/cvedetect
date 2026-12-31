@@ -1,0 +1,36 @@
+rules:
+  - id: go-tls-insecure-skip-verify
+    languages: [go]
+    severity: WARNING
+    message: "InsecureSkipVerify: true desabilita a verificação TLS (risco de MITM)."
+    metadata:
+      category: security
+      cwe: "CWE-295"
+      fix: "Remova InsecureSkipVerify: true e configure RootCAs corretamente."
+    pattern: "InsecureSkipVerify: true"
+
+  - id: go-weak-crypto-md5-sha1
+    languages: [go]
+    severity: WARNING
+    message: "Uso de MD5/SHA1 é considerado fraco para segurança criptográfica."
+    metadata:
+      category: security
+      cwe: "CWE-328"
+      fix: "Use SHA-256+ para hashing ou bcrypt/argon2 para senhas."
+    pattern-either:
+      - pattern: md5.Sum(...)
+      - pattern: md5.New()
+      - pattern: sha1.Sum(...)
+      - pattern: sha1.New()
+
+  - id: go-exec-command-shell
+    languages: [go]
+    severity: ERROR
+    message: "Execução de comando via shell (sh -c) com argumentos dinâmicos pode permitir Command Injection."
+    metadata:
+      category: security
+      cwe: "CWE-78"
+      fix: "Execute o binário diretamente com exec.Command(bin, arg1, arg2) sem invocar shell."
+    pattern-either:
+      - pattern: exec.Command("sh", "-c", $CMD)
+      - pattern: exec.Command("bash", "-c", $CMD)

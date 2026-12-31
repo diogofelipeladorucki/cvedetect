@@ -1,0 +1,28 @@
+services:
+  cvedetect:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cvedetect
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+      - PROJECTS_ROOT=/projects
+      - DATA_DIR=/app/data
+      - RULES_DIR=/app/rules
+    volumes:
+      # Host projects folder mounted read-only for safety
+      - ${PROJECTS_ROOT:-..}:/projects:ro
+      # Persistent SQLite database & Trivy vulnerability DB cache
+      - cvedetect_data:/app/data
+      - trivy_cache:/root/.cache/trivy
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  cvedetect_data:
+  trivy_cache:

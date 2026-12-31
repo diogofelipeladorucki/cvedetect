@@ -1,0 +1,60 @@
+rules:
+  - id: python-eval-exec
+    languages: [python]
+    severity: ERROR
+    message: "Uso de eval()/exec() em Python permite execução arbitrária de código."
+    metadata:
+      category: security
+      cwe: "CWE-95"
+      fix: "Substitua por ast.literal_eval() para dados ou por lógica segura."
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+
+  - id: python-pickle-loads
+    languages: [python]
+    severity: ERROR
+    message: "Desserialização insegura com pickle pode levar a execução remota de código (RCE)."
+    metadata:
+      category: security
+      cwe: "CWE-502"
+      fix: "Use JSON ou outro formato seguro de serialização para dados não confiáveis."
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+
+  - id: python-subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: "subprocess com shell=True expõe a aplicação a Command Injection."
+    metadata:
+      category: security
+      cwe: "CWE-78"
+      fix: "Passe os argumentos como lista e remova shell=True (ou use shell=False)."
+    pattern-either:
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+
+  - id: python-yaml-unsafe-load
+    languages: [python]
+    severity: ERROR
+    message: "yaml.load() sem SafeLoader permite execução arbitrária de código."
+    metadata:
+      category: security
+      cwe: "CWE-502"
+      fix: "Use yaml.safe_load() ou passe Loader=yaml.SafeLoader."
+    pattern: yaml.load($DATA)
+
+  - id: python-requests-verify-false
+    languages: [python]
+    severity: WARNING
+    message: "Verificação TLS desabilitada (verify=False) em requisição HTTP."
+    metadata:
+      category: security
+      cwe: "CWE-295"
+      fix: "Remova verify=False ou aponte para o bundle CA correto."
+    pattern-either:
+      - pattern: requests.get(..., verify=False, ...)
+      - pattern: requests.post(..., verify=False, ...)
+      - pattern: requests.request(..., verify=False, ...)

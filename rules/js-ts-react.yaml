@@ -1,0 +1,89 @@
+rules:
+  - id: js-eval-usage
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Uso de eval() ou new Function() permite execução arbitrária de código."
+    metadata:
+      category: security
+      cwe: "CWE-95"
+      fix: "Remova eval() / new Function() e substitua por parsing seguro ou lógica explícita."
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: react-dangerously-set-inner-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Uso de dangerouslySetInnerHTML no React pode causar XSS se o HTML não for sanitizado."
+    metadata:
+      category: security
+      cwe: "CWE-79"
+      fix: "Evite dangerouslySetInnerHTML ou sanitize o conteúdo com DOMPurify antes de renderizar."
+    pattern-regex: 'dangerouslySetInnerHTML\s*='
+
+  - id: js-dom-xss-innerhtml
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Atribuição direta a innerHTML/outerHTML ou document.write() pode causar XSS."
+    metadata:
+      category: security
+      cwe: "CWE-79"
+      fix: "Prefira textContent ou renderização declarativa do React; se precisar de HTML, sanitize com DOMPurify."
+    pattern-either:
+      - pattern: $EL.innerHTML = $VAL
+      - pattern: $EL.outerHTML = $VAL
+      - pattern: document.write(...)
+
+  - id: js-child-process-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Uso de child_process.exec / execSync com shell pode permitir Command Injection."
+    metadata:
+      category: security
+      cwe: "CWE-78"
+      fix: "Prefira execFile ou spawn com array de argumentos (sem shell: true) e valide todas as entradas."
+    pattern-either:
+      - pattern: exec($CMD, ...)
+      - pattern: execSync($CMD, ...)
+      - pattern: child_process.exec($CMD, ...)
+      - pattern: child_process.execSync($CMD, ...)
+
+  - id: js-tls-reject-unauthorized-false
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "rejectUnauthorized: false desabilita validação de certificado TLS (risco de MITM)."
+    metadata:
+      category: security
+      cwe: "CWE-295"
+      fix: "Mantenha rejectUnauthorized: true e configure o certificado CA confiável se necessário."
+    pattern: "{ rejectUnauthorized: false }"
+
+  - id: js-jwt-decode-unverified
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "jwt.decode() não verifica a assinatura do token (risco de bypass de autenticação)."
+    metadata:
+      category: security
+      cwe: "CWE-347"
+      fix: "Use jwt.verify(token, secretOrPublicKey) para validar assinatura e expiração."
+    pattern: jwt.decode(...)
+
+  - id: js-regex-dos-dynamic
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "new RegExp() com entrada dinâmica pode causar ReDoS (Negação de Serviço via regex)."
+    metadata:
+      category: security
+      cwe: "CWE-1333"
+      fix: "Use regex estática, escape caracteres especiais ou prefira includes()/startsWith()."
+    pattern: new RegExp($INPUT, ...)
+
+  - id: js-insecure-postmessage-wildcard
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "postMessage com targetOrigin '*' pode vazar dados sensíveis para qualquer origem."
+    metadata:
+      category: security
+      cwe: "CWE-346"
+      fix: "Especifique a origem exata no segundo parâmetro de postMessage(msg, 'https://seu-dominio.com')."
+    pattern: $WIN.postMessage($MSG, "*")
